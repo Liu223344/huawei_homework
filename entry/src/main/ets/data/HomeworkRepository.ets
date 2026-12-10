@@ -8,7 +8,11 @@ const STEPS = 'homework_step';
 export class HomeworkRepository {
   private storePromise?: Promise<rdb.RdbStore>;
 
-  constructor(private context: common.UIAbilityContext) {}
+  private context: common.UIAbilityContext;
+
+  constructor(context: common.UIAbilityContext) {
+    this.context = context;
+  }
 
   private async store(): Promise<rdb.RdbStore> {
     if (!this.storePromise) {

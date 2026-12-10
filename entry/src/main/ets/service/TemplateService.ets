@@ -14,7 +14,11 @@ export interface CatalogResult {
 }
 
 export class TemplateService {
-  constructor(private context: common.UIAbilityContext) {}
+  private context: common.UIAbilityContext;
+
+  constructor(context: common.UIAbilityContext) {
+    this.context = context;
+  }
 
   private parse(raw: string): TemplateCatalog {
     const catalog = JSON.parse(raw) as TemplateCatalog;

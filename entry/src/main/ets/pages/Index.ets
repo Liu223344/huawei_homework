@@ -270,7 +270,7 @@ struct Index {
                   this.taskCard(task)
                 }, (task: Homework) => JSON.stringify(task))
               }.width('100%').alignItems(HorizontalAlign.Start)
-            }, (group: HomeworkGroup) => group.label)
+            }, (group: HomeworkGroup) => JSON.stringify(group))
           }
         }.width('100%').constraintSize({ maxWidth: 680 }).padding({ left: 18, right: 18, top: 12, bottom: 24 })
       }.width('100%').height('100%').align(Alignment.Top)

@@ -56,6 +56,11 @@ export struct Details {
                         }
                       })
                     Text(step.text).fontSize(15).fontColor(step.done ? MUTED : INK).layoutWeight(1)
+                      .onClick(() => {
+                        if (!this.busy && !this.task.completedAt) {
+                          this.onToggleStep(step);
+                        }
+                      })
                   }.width('100%')
                 }, (step: Step) => step.id + ':' + step.done)
               }.width('100%').alignItems(HorizontalAlign.Start).padding(17).borderRadius(18).backgroundColor(CARD)

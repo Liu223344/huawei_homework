@@ -103,67 +103,72 @@ export struct Editor {
 
   build() {
     NavDestination() {
-      Scroll() {
-        Column({ space: 14 }) {
-          Column({ space: 10 }) {
-            Text('作业信息').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
-            TextInput({ placeholder: '作业名称（必填）', text: this.title })
-              .maxLength(60).backgroundColor(PAPER).onChange((value: string) => {
-                this.title = value;
-                this.error = '';
-              })
-            TextInput({ placeholder: '课程，例如移动互联网开发', text: this.course })
-              .maxLength(30).backgroundColor(PAPER).onChange((value: string) => this.course = value)
-            TextArea({ placeholder: '备注、提交方式或要求', text: this.note })
-              .maxLength(300).height(90).backgroundColor(PAPER).onChange((value: string) => this.note = value)
-            Row({ space: 8 }) {
-              Text('高优先级').fontSize(15).fontColor(INK).layoutWeight(1)
-              Toggle({ type: ToggleType.Switch, isOn: this.high }).selectedColor(ACCENT)
-                .onChange((value: boolean) => this.high = value)
-                .accessibilityText('高优先级')
-            }.width('100%')
-          }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
-          Column({ space: 10 }) {
-            Text('截止时间').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
-            Text(formatDue(this.dueAt)).fontSize(15).fontColor(MUTED)
-            Row({ space: 8 }) {
-              Button('选日期', { type: ButtonType.Capsule }).fontColor(ACCENT).backgroundColor(SOFT)
-                .onClick(() => this.chooseDate())
-              if (this.dueAt > 0) {
-                Button('改时间', { type: ButtonType.Capsule }).fontColor(ACCENT).backgroundColor(SOFT)
-                  .onClick(() => this.chooseTime())
-                Button('清除', { type: ButtonType.Capsule }).fontColor(MUTED).backgroundColor(PAPER)
-                  .onClick(() => this.dueAt = 0)
-              }
-            }
-          }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
-          Column({ space: 10 }) {
-            Text('子步骤').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
-            ForEach(this.steps, (step: Step) => {
-              Row({ space: 8 }) {
-                TextInput({ placeholder: '输入一个步骤', text: step.text })
-                  .maxLength(80).backgroundColor(PAPER).layoutWeight(1)
-                  .onChange((value: string) => this.updateStep(step.id, value))
-                Button('移除', { type: ButtonType.Capsule }).fontColor(ALERT).backgroundColor(PAPER)
-                  .accessibilityText('移除子步骤 ' + step.text)
-                  .onClick(() => this.steps = this.steps.filter((item: Step) => item.id !== step.id))
-              }.width('100%')
-            }, (step: Step) => step.id.toString())
-            if (this.steps.length < 12) {
-              Button('＋ 添加步骤', { type: ButtonType.Capsule }).fontColor(ACCENT).backgroundColor(SOFT)
-                .onClick(() => {
-                  this.steps = [...this.steps, { id: this.nextId--, text: '', done: false }];
+      Column() {
+        Scroll() {
+          Column({ space: 14 }) {
+            Column({ space: 10 }) {
+              Text('作业信息').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
+              TextInput({ placeholder: '作业名称（必填）', text: this.title })
+                .maxLength(60).backgroundColor(PAPER).onChange((value: string) => {
+                  this.title = value;
+                  this.error = '';
                 })
-            }
-          }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
+              TextInput({ placeholder: '课程，例如移动互联网开发', text: this.course })
+                .maxLength(30).backgroundColor(PAPER).onChange((value: string) => this.course = value)
+              TextArea({ placeholder: '备注、提交方式或要求', text: this.note })
+                .maxLength(300).height(90).backgroundColor(PAPER).onChange((value: string) => this.note = value)
+              Row({ space: 8 }) {
+                Text('高优先级').fontSize(15).fontColor(INK).layoutWeight(1)
+                Toggle({ type: ToggleType.Switch, isOn: this.high }).selectedColor(ACCENT)
+                  .onChange((value: boolean) => this.high = value)
+                  .accessibilityText('高优先级')
+              }.width('100%')
+            }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
+            Column({ space: 10 }) {
+              Text('截止时间').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
+              Text(formatDue(this.dueAt)).fontSize(15).fontColor(MUTED)
+              Row({ space: 8 }) {
+                Button('选日期', { type: ButtonType.Capsule }).fontColor(ACCENT).backgroundColor(SOFT)
+                  .onClick(() => this.chooseDate())
+                if (this.dueAt > 0) {
+                  Button('改时间', { type: ButtonType.Capsule }).fontColor(ACCENT).backgroundColor(SOFT)
+                    .onClick(() => this.chooseTime())
+                  Button('清除', { type: ButtonType.Capsule }).fontColor(MUTED).backgroundColor(PAPER)
+                    .onClick(() => this.dueAt = 0)
+                }
+              }
+            }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
+            Column({ space: 10 }) {
+              Text('子步骤').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
+              ForEach(this.steps, (step: Step) => {
+                Row({ space: 8 }) {
+                  TextInput({ placeholder: '输入一个步骤', text: step.text })
+                    .maxLength(80).backgroundColor(PAPER).layoutWeight(1)
+                    .onChange((value: string) => this.updateStep(step.id, value))
+                  Button('移除', { type: ButtonType.Capsule }).fontColor(ALERT).backgroundColor(PAPER)
+                    .accessibilityText('移除子步骤 ' + step.text)
+                    .onClick(() => this.steps = this.steps.filter((item: Step) => item.id !== step.id))
+                }.width('100%')
+              }, (step: Step) => step.id.toString())
+              if (this.steps.length < 12) {
+                Button('＋ 添加步骤', { type: ButtonType.Capsule }).fontColor(ACCENT).backgroundColor(SOFT)
+                  .onClick(() => {
+                    this.steps = [...this.steps, { id: this.nextId--, text: '', done: false }];
+                  })
+              }
+            }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
+          }.width('100%').constraintSize({ maxWidth: 680 }).padding({ left: 18, right: 18, top: 10, bottom: 24 })
+        }.width('100%').layoutWeight(1).align(Alignment.Top)
+        Column({ space: 6 }) {
           if (this.error) {
             Text(this.error).fontColor(ALERT).width('100%')
           }
           Button(this.saving ? '正在保存…' : '保存作业')
             .backgroundColor(ACCENT).height(48).width('100%').enabled(!this.saving)
             .onClick(() => { this.save(); })
-        }.width('100%').constraintSize({ maxWidth: 680 }).padding({ left: 18, right: 18, top: 10, bottom: 24 })
-      }.width('100%').height('100%').align(Alignment.Top)
+        }.width('100%').constraintSize({ maxWidth: 680 })
+          .padding({ left: 18, right: 18, top: 8, bottom: 10 })
+      }.width('100%').height('100%')
     }
     .title(this.initial.id ? '编辑作业' : '新增作业')
     .backgroundColor(PAPER)

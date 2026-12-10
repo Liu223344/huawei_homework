@@ -4,6 +4,7 @@ import { Homework, Step } from '../model/Homework';
 
 const TASKS = 'homework';
 const STEPS = 'homework_step';
+const PHOTOS = 'homework_photo';
 
 export class HomeworkRepository {
   private storePromise?: Promise<rdb.RdbStore>;
@@ -35,19 +36,23 @@ export class HomeworkRepository {
       'id INTEGER PRIMARY KEY AUTOINCREMENT, homework_id INTEGER NOT NULL, position INTEGER NOT NULL,' +
       'text TEXT NOT NULL, done INTEGER NOT NULL)');
     await store.executeSql('CREATE INDEX IF NOT EXISTS step_parent ON homework_step(homework_id, position)');
+    await store.executeSql('CREATE TABLE IF NOT EXISTS homework_photo (' +
+      'homework_id INTEGER PRIMARY KEY, filename TEXT NOT NULL)');
     return store;
   }
 
   async list(): Promise<Homework[]> {
     const store = await this.store();
     const tasks = new Map<number, Homework>();
-    const rows = await store.querySql('SELECT id, title, course, note, due_at, priority, completed_at FROM homework');
+    const rows = await store.querySql(
+      'SELECT h.id, h.title, h.course, h.note, h.due_at, h.priority, h.completed_at, COALESCE(p.filename, \'\') ' +
+      'FROM homework h LEFT JOIN homework_photo p ON h.id = p.homework_id');
     try {
       while (rows.goToNextRow()) {
         const id = rows.getLong(0);
         tasks.set(id, {
           id, title: rows.getString(1), course: rows.getString(2), note: rows.getString(3),
-          dueAt: rows.getLong(4), priority: rows.getLong(5), completedAt: rows.getLong(6), steps: []
+          dueAt: rows.getLong(4), priority: rows.getLong(5), completedAt: rows.getLong(6), steps: [], photo: rows.getString(7)
         });
       }
     } finally {
@@ -90,6 +95,10 @@ export class HomeworkRepository {
           homework_id: id, position, text: step.text.trim(), done: step.done ? 1 : 0
         });
       }
+      await transaction.delete(new rdb.RdbPredicates(PHOTOS).equalTo('homework_id', id));
+      if (task.photo) {
+        await transaction.insert(PHOTOS, { homework_id: id, filename: task.photo });
+      }
       await transaction.commit();
       return id;
     } catch (error) {
@@ -120,6 +129,7 @@ export class HomeworkRepository {
     const transaction = await store.createTransaction();
     try {
       await transaction.delete(new rdb.RdbPredicates(STEPS).equalTo('homework_id', id));
+      await transaction.delete(new rdb.RdbPredicates(PHOTOS).equalTo('homework_id', id));
       await transaction.delete(new rdb.RdbPredicates(TASKS).equalTo('id', id));
       await transaction.commit();
     } catch (error) {

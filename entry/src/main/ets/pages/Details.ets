@@ -5,6 +5,7 @@ import { ACCENT, ALERT, CARD, INK, LINE, MUTED, PAPER, SOFT } from './Theme';
 export struct Details {
   @Prop task: Homework = newHomework();
   @Prop busy: boolean = false;
+  @Prop photoSource: string = '';
   onEdit: () => void = () => {};
   onToggleStep: (step: Step) => void = (_step: Step) => {};
   onToggleComplete: () => void = () => {};
@@ -63,6 +64,13 @@ export struct Details {
                       })
                   }.width('100%')
                 }, (step: Step) => step.id + ':' + step.done)
+              }.width('100%').alignItems(HorizontalAlign.Start).padding(17).borderRadius(18).backgroundColor(CARD)
+            }
+            if (this.photoSource) {
+              Column({ space: 8 }) {
+                Text('照片附件').fontSize(19).fontWeight(FontWeight.Bold).fontColor(INK)
+                Image(this.photoSource).width('100%').height(220).objectFit(ImageFit.Contain)
+                  .backgroundColor(PAPER).borderRadius(10).accessibilityText('作业照片附件')
               }.width('100%').alignItems(HorizontalAlign.Start).padding(17).borderRadius(18).backgroundColor(CARD)
             }
             Button(this.task.completedAt ? '恢复待办' : '标记完成').height(48).width('100%')

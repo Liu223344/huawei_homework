@@ -3,6 +3,7 @@ import { HomeworkRepository } from '../data/HomeworkRepository';
 import {
   Homework, HomeworkGroup, HomeworkTemplate, Step, doneCount, formatDue, groupHomework, newHomework
 } from '../model/Homework';
+import { PhotoService } from '../service/PhotoService';
 import { TemplateService } from '../service/TemplateService';
 import { Details } from './Details';
 import { Editor } from './Editor';
@@ -22,12 +23,14 @@ struct Index {
   private path: NavPathStack = new NavPathStack();
   private repository?: HomeworkRepository;
   private templates?: TemplateService;
+  private photos?: PhotoService;
   private timer: number = -1;
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.repository = new HomeworkRepository(context);
     this.templates = new TemplateService(context);
+    this.photos = new PhotoService(context);
     this.refresh();
     this.timer = setInterval(() => this.now = Date.now(), 15000);
   }
@@ -79,7 +82,11 @@ struct Index {
     }
     this.busy = true;
     try {
+      const oldPhoto = this.getTask(task.id).photo;
       await this.repository.save(task);
+      if (oldPhoto !== task.photo) {
+        await this.photos?.remove(oldPhoto);
+      }
       await this.refresh();
       this.toast('已保存');
       return true;
@@ -132,7 +139,9 @@ struct Index {
     }
     this.busy = true;
     try {
+      const oldPhoto = this.getTask(id).photo;
       await this.repository.remove(id);
+      await this.photos?.remove(oldPhoto);
       this.path.pop();
       await this.refresh();
       this.toast('已删除');
@@ -148,6 +157,7 @@ struct Index {
     if (name === 'detail') {
       Details({
         task: this.getTask(parameter as number), busy: this.busy,
+        photoSource: this.photos?.imageSource(this.getTask(parameter as number).photo) || '',
         onEdit: () => this.path.pushPathByName('edit', this.getTask(parameter as number)),
         onToggleStep: (step: Step) => { this.toggleStep(step); },
         onToggleComplete: () => { this.toggleComplete(parameter as number); },
@@ -155,7 +165,7 @@ struct Index {
       })
     } else if (name === 'edit') {
       Editor({
-        initial: parameter as Homework,
+        initial: parameter as Homework, photos: this.photos,
         onSave: (task: Homework): Promise<boolean> => this.save(task),
         onLeave: () => { this.path.pop(); }
       })

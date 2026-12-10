@@ -1,9 +1,11 @@
+import { PhotoService } from '../service/PhotoService';
 import { Homework, Step, formatDue, newHomework } from '../model/Homework';
 import { ACCENT, ALERT, CARD, INK, MUTED, PAPER, SOFT } from './Theme';
 
 @Component
 export struct Editor {
   initial: Homework = newHomework();
+  photos?: PhotoService;
   onSave: (task: Homework) => Promise<boolean> = async (_task: Homework) => false;
   onLeave: () => void = () => {};
   @State private title: string = '';
@@ -14,6 +16,11 @@ export struct Editor {
   @State private steps: Step[] = [];
   @State private error: string = '';
   @State private saving: boolean = false;
+  @State private photo: string = '';
+  @State private selectedUri: string = '';
+  @State private picking: boolean = false;
+  @State private photoError: string = '';
+  private committed: boolean = false;
   private snapshot: string = '';
   private nextId: number = -1;
 
@@ -22,25 +29,67 @@ export struct Editor {
     this.course = this.initial.course;
     this.note = this.initial.note;
     this.dueAt = this.initial.dueAt;
+    this.photo = this.initial.photo;
     this.high = this.initial.priority > 0;
     this.steps = this.initial.steps.map((step: Step): Step => ({ id: step.id, text: step.text, done: step.done }));
     this.snapshot = JSON.stringify(this.draft());
     this.nextId = Math.min(-1, ...this.steps.map((step: Step) => step.id - 1));
   }
 
+  aboutToDisappear(): void {
+    if (!this.committed && this.photo !== this.initial.photo) {
+      this.photos?.remove(this.photo);
+    }
+  }
+
+  private async setPhoto(name: string): Promise<void> {
+    const previous = this.photo;
+    this.photo = name;
+    if (previous !== this.initial.photo && previous !== name) {
+      await this.photos?.remove(previous);
+    }
+  }
+
+  private async addPhoto(source: string): Promise<void> {
+    if (!this.photos || this.picking || this.saving) {
+      return;
+    }
+    this.picking = true;
+    this.photoError = '';
+    try {
+      if (source === 'gallery') {
+        this.selectedUri = await this.photos.chooseFromGallery();
+        return;
+      }
+      const name = source === 'camera' ? await this.photos.takePhoto()
+        : await this.photos.importFromGallery(this.selectedUri);
+      if (name) {
+        await this.setPhoto(name);
+        this.selectedUri = '';
+      }
+    } catch (error) {
+      const message = (error as Error).message;
+      this.photoError = message?.includes('12 MB') ? message
+        : source === 'camera' ? '相机暂不可用，可尝试从相册添加。' : '无法添加这张照片，请重新选择。';
+      this.selectedUri = '';
+    } finally {
+      this.picking = false;
+    }
+  }
+
   private draft(): Homework {
     return {
       id: this.initial.id, title: this.title, course: this.course, note: this.note,
       dueAt: this.dueAt, priority: this.high ? 1 : 0,
-      completedAt: this.initial.completedAt, steps: this.steps
+      completedAt: this.initial.completedAt, steps: this.steps, photo: this.photo
     };
   }
 
   private requestBack(): boolean {
-    if (this.saving) {
+    if (this.saving || this.picking) {
       return true;
     }
-    if (this.snapshot !== JSON.stringify(this.draft())) {
+    if (this.selectedUri || this.snapshot !== JSON.stringify(this.draft())) {
       this.getUIContext().showAlertDialog({
         title: '放弃本次修改？',
         message: '离开后，未保存的改动将丢失。',
@@ -81,7 +130,7 @@ export struct Editor {
   }
 
   private async save(): Promise<void> {
-    if (this.saving) {
+    if (this.saving || this.picking) {
       return;
     }
     if (this.title.trim().length === 0) {
@@ -92,6 +141,7 @@ export struct Editor {
     this.error = '';
     try {
       if (await this.onSave(this.draft())) {
+        this.committed = true;
         this.onLeave();
       } else {
         this.error = '保存失败，请重试。';
@@ -99,6 +149,38 @@ export struct Editor {
     } finally {
       this.saving = false;
     }
+  }
+
+  @Builder
+  photoCard() {
+    Column({ space: 10 }) {
+      Text('照片附件').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
+      if (this.photo) {
+        Image(this.photos?.imageSource(this.photo) || '').width('100%').height(155).objectFit(ImageFit.Contain)
+          .backgroundColor(PAPER).borderRadius(10).accessibilityText('已添加的照片')
+      }
+      Row({ space: 8 }) {
+        Button('拍照').fontColor(ACCENT).backgroundColor(SOFT).enabled(!this.picking && !this.saving)
+          .onClick(() => { this.addPhoto('camera'); })
+        Button('从相册选图').fontColor(ACCENT).backgroundColor(SOFT).enabled(!this.picking && !this.saving)
+          .onClick(() => { this.addPhoto('gallery'); })
+        if (this.photo) {
+          Button('移除照片').fontColor(ALERT).backgroundColor(PAPER).enabled(!this.picking && !this.saving)
+            .onClick(() => { this.setPhoto(''); })
+        }
+      }
+      if (this.selectedUri) {
+        Row({ space: 8 }) {
+          Button('添加所选照片').fontColor(ACCENT).backgroundColor(SOFT).enabled(!this.picking)
+            .onClick(() => { this.addPhoto('selected'); })
+          Button('取消选图').fontColor(MUTED).backgroundColor(PAPER).enabled(!this.picking)
+            .onClick(() => this.selectedUri = '')
+        }
+      }
+      if (this.photoError) {
+        Text(this.photoError).fontSize(14).fontColor(ALERT)
+      }
+    }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
   }
 
   build() {
@@ -124,6 +206,7 @@ export struct Editor {
                   .accessibilityText('高优先级')
               }.width('100%')
             }.alignItems(HorizontalAlign.Start).width('100%').padding(16).borderRadius(18).backgroundColor(CARD)
+            this.photoCard()
             Column({ space: 10 }) {
               Text('截止时间').fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
               Text(formatDue(this.dueAt)).fontSize(15).fontColor(MUTED)
@@ -164,7 +247,7 @@ export struct Editor {
             Text(this.error).fontColor(ALERT).width('100%')
           }
           Button(this.saving ? '正在保存…' : '保存作业')
-            .backgroundColor(ACCENT).height(48).width('100%').enabled(!this.saving)
+            .backgroundColor(ACCENT).height(48).width('100%').enabled(!this.saving && !this.picking && !this.selectedUri)
             .onClick(() => { this.save(); })
         }.width('100%').constraintSize({ maxWidth: 680 })
           .padding({ left: 18, right: 18, top: 8, bottom: 10 })

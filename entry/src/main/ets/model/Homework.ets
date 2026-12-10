@@ -13,6 +13,7 @@ export interface Homework {
   priority: number;
   completedAt: number;
   steps: Step[];
+  photo: string;
 }
 
 export interface HomeworkTemplate {
@@ -33,7 +34,7 @@ export interface HomeworkGroup {
 }
 
 export function newHomework(): Homework {
-  return { id: 0, title: '', course: '', note: '', dueAt: 0, priority: 0, completedAt: 0, steps: [] };
+  return { id: 0, title: '', course: '', note: '', dueAt: 0, priority: 0, completedAt: 0, steps: [], photo: '' };
 }
 
 export function doneCount(task: Homework): number {

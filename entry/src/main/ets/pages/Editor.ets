@@ -17,7 +17,6 @@ export struct Editor {
   @State private error: string = '';
   @State private saving: boolean = false;
   @State private photo: string = '';
-  @State private selectedUri: string = '';
   @State private picking: boolean = false;
   @State private photoError: string = '';
   private committed: boolean = false;
@@ -57,21 +56,14 @@ export struct Editor {
     this.picking = true;
     this.photoError = '';
     try {
-      if (source === 'gallery') {
-        this.selectedUri = await this.photos.chooseFromGallery();
-        return;
-      }
-      const name = source === 'camera' ? await this.photos.takePhoto()
-        : await this.photos.importFromGallery(this.selectedUri);
+      const name = source === 'camera' ? await this.photos.takePhoto() : await this.photos.pickPhoto();
       if (name) {
         await this.setPhoto(name);
-        this.selectedUri = '';
       }
     } catch (error) {
       const message = (error as Error).message;
       this.photoError = message?.includes('12 MB') ? message
         : source === 'camera' ? '相机暂不可用，可尝试从相册添加。' : '无法添加这张照片，请重新选择。';
-      this.selectedUri = '';
     } finally {
       this.picking = false;
     }
@@ -89,7 +81,7 @@ export struct Editor {
     if (this.saving || this.picking) {
       return true;
     }
-    if (this.selectedUri || this.snapshot !== JSON.stringify(this.draft())) {
+    if (this.snapshot !== JSON.stringify(this.draft())) {
       this.getUIContext().showAlertDialog({
         title: '放弃本次修改？',
         message: '离开后，未保存的改动将丢失。',
@@ -169,14 +161,6 @@ export struct Editor {
             .onClick(() => { this.setPhoto(''); })
         }
       }
-      if (this.selectedUri) {
-        Row({ space: 8 }) {
-          Button('添加所选照片').fontColor(ACCENT).backgroundColor(SOFT).enabled(!this.picking)
-            .onClick(() => { this.addPhoto('selected'); })
-          Button('取消选图').fontColor(MUTED).backgroundColor(PAPER).enabled(!this.picking)
-            .onClick(() => this.selectedUri = '')
-        }
-      }
       if (this.photoError) {
         Text(this.photoError).fontSize(14).fontColor(ALERT)
       }
@@ -247,7 +231,7 @@ export struct Editor {
             Text(this.error).fontColor(ALERT).width('100%')
           }
           Button(this.saving ? '正在保存…' : '保存作业')
-            .backgroundColor(ACCENT).height(48).width('100%').enabled(!this.saving && !this.picking && !this.selectedUri)
+            .backgroundColor(ACCENT).height(48).width('100%').enabled(!this.saving && !this.picking)
             .onClick(() => { this.save(); })
         }.width('100%').constraintSize({ maxWidth: 680 })
           .padding({ left: 18, right: 18, top: 8, bottom: 10 })

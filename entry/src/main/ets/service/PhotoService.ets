@@ -36,15 +36,23 @@ export class PhotoService {
     }
   }
 
-  async chooseFromGallery(): Promise<string> {
+  async pickPhoto(): Promise<string> {
     const options = new photoAccessHelper.PhotoSelectOptions();
     options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
     options.maxSelectNumber = 1;
     const result = await new photoAccessHelper.PhotoViewPicker().select(options);
-    return result.photoUris[0] ?? '';
+    const uri = result.photoUris[0];
+    if (!uri) {
+      return '';
+    }
+    // Open the URI after the system picker callback has returned.
+    await new Promise<void>((resolve: () => void) => {
+      setTimeout(resolve, 0);
+    });
+    return this.importFromGallery(uri);
   }
 
-  async importFromGallery(uri: string): Promise<string> {
+  private async importFromGallery(uri: string): Promise<string> {
     const name = await this.newName();
     try {
       const source = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY);
